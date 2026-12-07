@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/admin/ping', function () {
+        return response()->json(['message' => 'Admin access granted ']);
+    })->middleware('role:admin,super_admin');
+});
+
+Route::get('/health', function () {
+    return response()->json(['status' => 'ok']);
+});
+
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
