@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Hash;
 use App\Models\PendingRegistration;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class AuthController extends Controller
 {
@@ -92,5 +94,58 @@ class AuthController extends Controller
         ]);
 
     return response()->json(['registration_token' => $token]);
+    }
+
+    public function forgotPassword(Request $request) {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $user = User::where('email', $data['email'])->where('is_active', true)->first();
+
+        if ($user) {
+            $code = (string) random_int(100000, 999999); // Generate a 6-digit code
+
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $user->email],
+                ['token' => Hash::make($code), 'created_at' => now(), 'attempts' => 0]
+            );
+
+            Mail::raw("Your password reset code is: $code. It expires in 10 minutes.", function ($message) use ($user) {
+                $message->to($user->email)
+                        ->subject('Password Reset Code');
+            });
+        }
+
+        return response()->json(['message' => 'If the email exists, a password reset code has been sent.']);
+    }
+
+    public function resetPassword(Request $request) {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'code' => ['required', 'string', 'digits:6'],
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $query = DB::table('password_reset_tokens')->where('email', $data['email']);
+        $row = $query->first();
+        $user = User::where('email', $data['email'])->where('is_active', true)->first();
+
+        if (!$row || !$user || $row->attempts >= 5 || Carbon::parse($row->created_at)->addMinutes(10)->isPast()) {
+            return response()->json(['message' => 'Invalid or expired code.'], 422);
+        }
+
+        if (!Hash::check($data['code'], $row->token)) {
+            $query->increment('attempts');
+            return response()->json(['message' => 'Invalid verification code.'], 422);
+        }
+
+        $user->password = $data['new_password'];
+        $user->save();
+        $user->tokens()->delete(); // Invalidate all existing tokens
+        $query->delete(); // Remove the password reset token
+
+        return response()->json(['message' => 'Password reset successful. Please log in with your new password.']);
+
     }
 }
