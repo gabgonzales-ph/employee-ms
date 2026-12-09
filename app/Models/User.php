@@ -31,4 +31,9 @@ class User extends Authenticatable
             'is_active' => 'boolean',
         ];
     }
+
+    public function pdsRecord()
+    {
+        return $this->hasOne(PdsRecord::class);
+    }
 }
