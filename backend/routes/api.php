@@ -18,10 +18,10 @@ Route::get('/health', function () {
     return response()->json(['status' => 'ok']);
 });
 
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-Route::post('/signup', [AuthController::class, 'signup'])->middleware('throttle:5,1');
-Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:5,1');
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
-Route::post('/register', [RegistrationController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:by-email');
+Route::post('/signup', [AuthController::class, 'signup'])->middleware('throttle:by-email');
+Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:by-email');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:by-email');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:by-email');
+Route::post('/register', [RegistrationController::class, 'register'])->middleware('throttle:by-ip');
 
