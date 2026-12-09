@@ -1,9 +1,9 @@
-
 "use client";
 
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { User } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,10 +62,7 @@ export default function AuthCard() {
       // Redirect based on user role
       if (DATA.role === "user") {
         router.push("/dashboard");
-      } else if (
-        DATA.role === "admin" ||
-        DATA.role === "super_admin"
-      ) {
+      } else if (DATA.role === "admin" || DATA.role === "super_admin") {
         router.push("/employees");
       } else {
         setERROR("Invalid user role. Please contact the administrator.");
@@ -77,7 +74,7 @@ export default function AuthCard() {
     }
   }
 
-  // Sign-up placeholder
+  // Sign-up placeholder (the API call comes in the next step)
   function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -94,7 +91,6 @@ export default function AuthCard() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white p-4">
       <div className="w-full max-w-sm rounded-lg bg-white p-8 shadow-lg">
-
         {/* Official seal */}
         <Image
           src="/seal.webp"
@@ -108,41 +104,42 @@ export default function AuthCard() {
         {/* Heading */}
         <h1 className="mt-6 text-xl">
           <span className="block">Welcome to</span>
-          <span className="block font-bold">
-            City Government of San Pablo
-          </span>
+          <span className="block font-bold">City Government of San Pablo</span>
         </h1>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          {isLogin
-            ? "Login to your account here."
-            : "Sign up an account here."}
+          {isLogin ? "Login to your account here." : "Sign up an account here."}
         </p>
 
         {/* Authentication form */}
-<form
-  onSubmit={isLogin ? handleLogin : (e) => e.preventDefault()}
-  className="mt-4 space-y-3"
->
+        <form
+          onSubmit={isLogin ? handleLogin : handleSignup}
+          className="mt-4 space-y-3"
+        >
           {/* Email */}
-<Input
-  type="email"
-  name="email"
-  placeholder="Email address"
-  autoComplete="email"
-  className="pl-9"
-  value={EMAIL}
-  onChange={(e) => setEMAIL(e.target.value)}
-/>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="email"
+              name="email"
+              placeholder="Email address"
+              autoComplete="email"
+              className="pl-9"
+              value={EMAIL}
+              onChange={(e) => setEMAIL(e.target.value)}
+              disabled={LOADING}
+            />
+          </div>
 
           {/* Password */}
-<PasswordInput
-  name="password"
-  placeholder="Password"
-  autoComplete={isLogin ? "current-password" : "new-password"}
-  value={PASSWORD}
-  onChange={(e) => setPASSWORD(e.target.value)}
-/>
+          <PasswordInput
+            name="password"
+            placeholder="Password"
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            value={PASSWORD}
+            onChange={(e) => setPASSWORD(e.target.value)}
+            disabled={LOADING}
+          />
 
           {/* Confirm password */}
           {!isLogin && (
@@ -169,16 +166,16 @@ export default function AuthCard() {
           )}
 
           {/* Error message */}
-{ERROR && (
-  <p role="alert" className="text-sm text-destructive">
-    {ERROR}
-  </p>
-)}
+          {ERROR && (
+            <p role="alert" className="text-sm text-destructive">
+              {ERROR}
+            </p>
+          )}
 
           {/* Submit */}
-<Button type="submit" className="w-full" disabled={LOADING}>
-  {LOADING ? "Please wait..." : isLogin ? "Login" : "Sign up"}
-</Button>
+          <Button type="submit" className="w-full" disabled={LOADING}>
+            {LOADING ? "Please wait..." : isLogin ? "Login" : "Sign up"}
+          </Button>
         </form>
 
         {/* Divider */}

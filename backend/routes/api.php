@@ -4,9 +4,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\PdsController;
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/pds', [PdsController::class, 'show']);
+    
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/admin/ping', function () {
@@ -24,4 +27,6 @@ Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->middleware
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:by-email');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:by-email');
 Route::post('/register', [RegistrationController::class, 'register'])->middleware('throttle:by-ip');
+
+
 
