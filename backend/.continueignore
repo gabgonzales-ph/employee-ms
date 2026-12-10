@@ -1,0 +1,11 @@
+.env
+.env.*
+vendor/
+node_modules/
+storage/
+bootstrap/cache/
+public/build/
+database/*.sqlite
+*.sql
+*.key
+*.pem
