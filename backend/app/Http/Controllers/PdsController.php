@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use App\Support\PdsCompleteness;
 use App\Support\PdsRules;
 use Illuminate\Support\Facades\DB;
+use App\Support\PdsLog;
 
 class PdsController extends Controller
 {
@@ -67,7 +68,21 @@ class PdsController extends Controller
             }
         }
 
-        $status = DB::transaction(function () use ($pds, $data, $page) {
+               // Concept: Database transactions (Database > Database Transactions)
+        // Goal: save the page and write its logs as one unit
+        // Structure: DB::transaction(function () use ($a, $b) { ... });
+        // Why: if a log fails to write, the save is undone too, so no change goes unlogged
+        $status = DB::transaction(function () use ($request, $pds, $data, $page) {
+            // Concept: Anonymous functions, "use" (PHP manual, Functions)
+            // Goal: remember the old state before anything is deleted
+            // Structure: $old = ...;
+            // Why: after the delete, the old rows are gone
+            $actorId = $request->user()->id;
+            $before = PdsLog::snapshot($pds, $page);
+            $wasSaved = $pds->{"page{$page}_saved_at"} !== null;
+            $wasVerified = $pds->verified_at !== null;
+            $wasIncomplete = (bool) $pds->has_incomplete;
+
             if ($page === 2) {
                 $pds->eligibilities()->delete();
                 foreach ($data['eligibilities'] ?? [] as $entry) {
@@ -109,10 +124,18 @@ class PdsController extends Controller
             // "The user saved this page". Set by the server, so it is not mass assignable.
             $pds->forceFill(["page{$page}_saved_at" => now()])->save();
 
-            // Sets verified_at once nothing is missing, and has_incomplete for a verified account with a gap.
-            return PdsCompleteness::sync($pds);
-        });
+            // Log the page change. snapshot() also reloads the relations,
+            // so sync() below checks the new rows, not the old ones.
+            PdsLog::pageSaved($actorId, $pds, $page, $before, PdsLog::snapshot($pds, $page), $wasSaved);
 
+            // Sets verified_at once nothing is missing, and has_incomplete for a verified account with a gap.
+            $status = PdsCompleteness::sync($pds);
+
+            // Log verification and flag changes, if any
+            PdsLog::statusChanged($actorId, $pds, $wasVerified, $wasIncomplete);
+
+            return $status;
+        });
         return response()->json(['message' => "Page {$page} saved."] + $status);
     }
 
