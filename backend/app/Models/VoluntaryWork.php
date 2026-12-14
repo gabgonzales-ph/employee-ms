@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['pds_record_id', 'organization', 'date_from', 'date_to', 'hours', 'position'])]
+
+class VoluntaryWork extends Model
+{
+    public function casts(): array {
+        return [
+            'date_from' => 'date',
+            'date_to' => 'date',
+        ];
+    }
+
+    public function pdsRecord(): BelongsTo {
+        return $this->belongsTo(PdsRecord::class);
+    }
+    
+}

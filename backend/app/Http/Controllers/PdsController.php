@@ -14,7 +14,7 @@ class PdsController extends Controller
         // Get the logged-in user's PDS record, loading family members and educations with it.
         // Structure: $pds = $request->user()->RELATIONSHIP()->with(['RELATION', 'RELATION'])->first();
 
-        $pds = $request->user()->pdsRecord()->with(['familyMembers', 'educations'])->first();
+        $pds = $request->user()->pdsRecord()->with(['familyMembers', 'educations', 'eligibilities' , 'workExperiences', 'trainings', 'voluntaryWorks', 'otherInformation', 'characterReferences', 'declaration'])->first();
 
         // If the account has no PDS (for example an admin), stop here with a 404.
         // Structure: if ($pds === null) { return response()->json(['message' => 'MESSAGE'], 404); }

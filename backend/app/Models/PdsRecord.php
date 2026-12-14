@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
 
 class PdsRecord extends Model
 {
@@ -16,6 +19,8 @@ class PdsRecord extends Model
         'citizenship', 'dual_type', 'dual_country', 'telephone_no', 'mobile_no',
         'res_house_no', 'res_street', 'res_subdivision', 'res_barangay', 'res_city', 'res_province', 'res_zip_code',
         'perm_house_no', 'perm_street', 'perm_subdivision', 'perm_barangay', 'perm_city', 'perm_province', 'perm_zip_code',
+
+        'has_incomplete', 'terms_accepted_at'
     ];
 
     protected function casts(): array
@@ -29,6 +34,9 @@ class PdsRecord extends Model
             'tin_no' => 'encrypted',
             'verified_at' => 'datetime',
             'archived_at' => 'datetime',
+            'has_incomplete' => 'boolean',
+            'terms_accepted_at' => 'datetime',
+            "deleted_at" => "datetime"
         ];
     }
 
@@ -46,4 +54,38 @@ class PdsRecord extends Model
     {
         return $this->hasMany(Education::class);
     }
+
+    public function eligibilities() {
+        return $this->hasMany(Eligibility::class);
+    }
+
+    public function workExperiences() {
+        return $this->hasMany(WorkExperience::class);
+    }
+    
+    public function trainings() {
+        return $this->hasMany(Training::class);
+    }
+
+    public function voluntaryWorks() {
+        return $this->hasMany(VoluntaryWork::class);
+    }
+    
+    public function otherInformation() {
+        return $this->hasMany(OtherInformation::class);
+    }
+
+    public function characterReferences() {
+        return $this->hasMany(CharacterReference::class);
+    }
+
+    public function declaration() {
+        return $this->hasOne(Declaration::class);
+
+    }
+
+    
+
+
+
 }
