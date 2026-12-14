@@ -21,8 +21,8 @@ class Eligibility extends Model
 
     protected function casts(): array {
         return [
-            'exam_date' => 'date',
-            'valid_until' => 'date',
+            'exam_date' => 'date:Y-m-d',
+            'valid_until' => 'date:Y-m-d',
         ];
     }
         

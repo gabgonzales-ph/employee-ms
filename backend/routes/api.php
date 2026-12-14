@@ -5,11 +5,15 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\PdsController;
+use App\Support\PdsCompleteness;
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
+
     Route::get('/pds', [PdsController::class, 'show']);
-    
+    Route::put('/pds/page/{page}', [PdsController::class, 'savePage'])->where('page', '[2-4]'); 
+    Route::get('/pds/status', [PdsController::class, 'status']);
+
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/admin/ping', function () {

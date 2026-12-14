@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PdsRecord extends Model
 {
-    // user_id and the record state fields are left out on purpose,
-    // so a form submission can't change them.
+    // Only fields a form can send are listed here.
+    // user_id, status, verified_at, archived_at, has_incomplete and the page*_saved_at columns
+    // are set by the server only (forceFill), so a form submission can't change them.
+    // terms_accepted_at is listed because registration saves it with create().
     protected $fillable = [
         'surname', 'first_name', 'middle_name', 'name_extension',
         'date_of_birth', 'place_of_birth', 'sex_at_birth',
@@ -20,7 +22,7 @@ class PdsRecord extends Model
         'res_house_no', 'res_street', 'res_subdivision', 'res_barangay', 'res_city', 'res_province', 'res_zip_code',
         'perm_house_no', 'perm_street', 'perm_subdivision', 'perm_barangay', 'perm_city', 'perm_province', 'perm_zip_code',
 
-        'has_incomplete', 'terms_accepted_at'
+        'terms_accepted_at',
     ];
 
     protected function casts(): array
@@ -35,8 +37,13 @@ class PdsRecord extends Model
             'verified_at' => 'datetime',
             'archived_at' => 'datetime',
             'has_incomplete' => 'boolean',
+
             'terms_accepted_at' => 'datetime',
-            "deleted_at" => "datetime"
+            'page2_saved_at' => 'datetime',
+            'page3_saved_at' => 'datetime',
+            'page4_saved_at' => 'datetime',
+
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -55,37 +62,38 @@ class PdsRecord extends Model
         return $this->hasMany(Education::class);
     }
 
-    public function eligibilities() {
+    public function eligibilities()
+    {
         return $this->hasMany(Eligibility::class);
     }
 
-    public function workExperiences() {
+    public function workExperiences()
+    {
         return $this->hasMany(WorkExperience::class);
     }
-    
-    public function trainings() {
+
+    public function trainings()
+    {
         return $this->hasMany(Training::class);
     }
 
-    public function voluntaryWorks() {
+    public function voluntaryWorks()
+    {
         return $this->hasMany(VoluntaryWork::class);
     }
-    
-    public function otherInformation() {
+
+    public function otherInformation()
+    {
         return $this->hasMany(OtherInformation::class);
     }
 
-    public function characterReferences() {
+    public function characterReferences()
+    {
         return $this->hasMany(CharacterReference::class);
     }
 
-    public function declaration() {
+    public function declaration()
+    {
         return $this->hasOne(Declaration::class);
-
     }
-
-    
-
-
-
 }

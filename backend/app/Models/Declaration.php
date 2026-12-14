@@ -12,8 +12,8 @@ class Declaration extends Model
 {
     public function casts(): array {
         return [
-            'q35b_date_filed' => 'date',
-            'date_accomplished' => 'date',
+            'q35b_date_filed' => 'date:Y-m-d',
+            'date_accomplished' => 'date:Y-m-d',
             'q34a' => 'boolean', 'q34b' => 'boolean', 'q35a' => 'boolean', 'q35b' => 'boolean', 'q36' => 'boolean', 'q37' => 'boolean', 'q38a' => 'boolean', 'q38b' => 'boolean', 'q39' => 'boolean', 'q40a' => 'boolean', 'q40b' => 'boolean', 'q40c' => 'boolean', 'q40b_id_no' => 'encrypted', 'q40c_id_no' => 'encrypted', 'gov_id_no' => 'encrypted',
         ];
     }
