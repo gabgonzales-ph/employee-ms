@@ -15,12 +15,17 @@ class PdsLog
     // Structure: private const NAME = [key => value];
     // Why: one place to change when a page or an encrypted field changes
     private const PAGE_RELATIONS = [
+        1 => ['familyMembers', 'educations'],
         2 => ['eligibilities', 'workExperiences'],
         3 => ['voluntaryWorks', 'trainings', 'otherInformation'],
         4 => ['declaration', 'characterReferences'],
     ];
 
-    private const SECRET = ['gov_id_no', 'q40b_id_no', 'q40c_id_no'];
+    // Encrypted fields, grouped by their key in the snapshot
+    private const SECRET = [
+        'personal' => ['umid_no', 'pagibig_no', 'philhealth_no', 'philsys_no', 'tin_no'],
+        'declaration' => ['gov_id_no', 'q40b_id_no', 'q40c_id_no'],
+    ];
 
     // Concept: Lazy eager loading (Eloquent > Relationships > Lazy Eager Loading)
     // Goal: take a picture of one page's data as it is in the database right now
@@ -28,9 +33,18 @@ class PdsLog
     // Why: load() always queries again, so "after" is not the old cached data
     public static function snapshot(PdsRecord $pds, int $page): array
     {
-        $pds->load(self::PAGE_RELATIONS[$page]);
-        $data = [];
+                $data = [];
 
+        // Concept: Refreshing models (Eloquent > Refreshing Models)
+        // Goal: read the columns again as the database stores them
+        // Structure: $model->refresh();
+        // Why: request values (1.7) differ in type from stored ones ("1.70")
+        if ($page === 1) {
+            $pds->refresh();
+            $data['personal'] = Arr::only($pds->attributesToArray(), PdsRules::PAGE1_FIELDS);
+        }
+
+        $pds->load(self::PAGE_RELATIONS[$page]);
         foreach (self::PAGE_RELATIONS[$page] as $relation) {
             $value = $pds->$relation;
 
@@ -65,15 +79,13 @@ class PdsLog
 
         $changed = [];
 
-        foreach (self::SECRET as $field) {
-            if (($before['declaration'][$field] ?? null) !== ($after['declaration'][$field] ?? null)) {
-                $changed[] = $field;
+        foreach (self::SECRET as $section => $fields) {
+            foreach ($fields as $field) {
+                if (($before[$section][$field] ?? null) !== ($after[$section][$field] ?? null)) {
+                    $changed[] = $field;
+                }
+                unset($before[$section][$field], $after[$section][$field]);
             }
-            unset($before['declaration'][$field], $after['declaration'][$field]);
-        }
-
-        if ($changed) {
-            $after['changed_encrypted_fields'] = $changed;
         }
 
         ActivityLog::record($actorId, 'pds.page_saved', 'pds_record', $pds->id, $pds->user_id, $before, $after);

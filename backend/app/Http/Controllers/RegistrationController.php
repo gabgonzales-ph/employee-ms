@@ -14,10 +14,8 @@ class RegistrationController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-           'registration_token' => ['required', 'string'], // The registration token from verify-email, and terms (must be accepted)
-           'terms_accepted' => ['required', 'accepted'],
-
-            // Required text fields that reject N/A (surname, first_name, place_of_birth, addresses, parents, spouse, children's names)
+            'registration_token' => ['required', 'string'],
+            'terms_accepted' => ['required', 'accepted'],
             ...PdsRules::page1(),
 
             'date_of_birth' => ['required', 'date', 'before:today'],

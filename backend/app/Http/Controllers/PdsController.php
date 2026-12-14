@@ -10,6 +10,7 @@ use App\Support\PdsCompleteness;
 use App\Support\PdsRules;
 use Illuminate\Support\Facades\DB;
 use App\Support\PdsLog;
+use Illuminate\Support\Arr;
 
 class PdsController extends Controller
 {
@@ -38,6 +39,52 @@ class PdsController extends Controller
     // PUT /api/pds/page/{page}: saves Page 2, 3 or 4 of the logged-in user's PDS.
     // Blank values stay null in the database; "N/A" is shown by the screens and the PDF.
     // The response carries the verification status, so the screen can refresh the missing-fields list.
+
+        // Concept: Private methods (PHP manual, Visibility)
+    // Goal: save Page 1 without making savePage() long
+    // Structure: private function name(...): void { ... }
+    // Why: Page 1 writes columns as well as child rows
+    private function savePage1(Request $request, $pds, array $data): void
+    {
+        // Optional fields left out of the request become null.
+        $fields = array_merge(
+            array_fill_keys(PdsRules::PAGE1_FIELDS, null),
+            Arr::only($data, PdsRules::PAGE1_FIELDS),
+        );
+
+        if ($fields['civil_status'] !== 'Other') {
+            $fields['civil_status_other'] = null;
+        }
+
+        if ($fields['citizenship'] !== 'Dual') {
+            $fields['dual_type'] = null;
+            $fields['dual_country'] = null;
+        }
+
+        $pds->fill($fields)->save();
+
+        // Keep the account name in step with the PDS.
+        $request->user()->forceFill(['name' => $fields['first_name'] . ' ' . $fields['surname']])->save();
+
+        $pds->familyMembers()->delete();
+
+        foreach (['father', 'mother', 'spouse'] as $relation) {
+            if (! empty($data[$relation])) {
+                $pds->familyMembers()->create(['relation' => $relation] + $data[$relation]);
+            }
+        }
+
+        foreach ($data['children'] ?? [] as $child) {
+            $pds->familyMembers()->create(['relation' => 'child'] + $child);
+        }
+
+        $pds->educations()->delete();
+
+        foreach ($data['educations'] ?? [] as $education) {
+            $pds->educations()->create($education);
+        }
+    }
+    
     public function savePage(Request $request, int $page): JsonResponse
     {
         $pds = $request->user()->pdsRecord;
@@ -48,6 +95,7 @@ class PdsController extends Controller
         }
 
         $rules = match ($page) {
+            1 => PdsRules::page1(),
             2 => PdsRules::page2(),
             3 => PdsRules::page3(),
             4 => PdsRules::page4(),
@@ -79,9 +127,13 @@ class PdsController extends Controller
             // Why: after the delete, the old rows are gone
             $actorId = $request->user()->id;
             $before = PdsLog::snapshot($pds, $page);
-            $wasSaved = $pds->{"page{$page}_saved_at"} !== null;
+                        $wasSaved = $page === 1 || $pds->{"page{$page}_saved_at"} !== null;
             $wasVerified = $pds->verified_at !== null;
             $wasIncomplete = (bool) $pds->has_incomplete;
+
+                        if ($page === 1) {
+                $this->savePage1($request, $pds, $data);
+            }
 
             if ($page === 2) {
                 $pds->eligibilities()->delete();
@@ -122,8 +174,9 @@ class PdsController extends Controller
             }
 
             // "The user saved this page". Set by the server, so it is not mass assignable.
-            $pds->forceFill(["page{$page}_saved_at" => now()])->save();
-
+            if ($page !== 1) {
+                $pds->forceFill(["page{$page}_saved_at" => now()])->save();
+            }
             // Log the page change. snapshot() also reloads the relations,
             // so sync() below checks the new rows, not the old ones.
             PdsLog::pageSaved($actorId, $pds, $page, $before, PdsLog::snapshot($pds, $page), $wasSaved);

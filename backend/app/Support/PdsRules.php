@@ -26,6 +26,20 @@ class PdsRules
         'q40c' => ['q40c_id_no'],
     ];
 
+        // Concept: Class constants (PHP manual, Classes and Objects > Class Constants)
+    // Goal: list the Page 1 columns of pds_records
+    // Structure: public const NAME = [...];
+    // Why: saving and logging must use the same list
+    public const PAGE1_FIELDS = [
+        'surname', 'first_name', 'middle_name', 'name_extension',
+        'date_of_birth', 'place_of_birth', 'sex_at_birth',
+        'civil_status', 'civil_status_other', 'height', 'weight', 'blood_type',
+        'umid_no', 'pagibig_no', 'philhealth_no', 'philsys_no', 'tin_no', 'agency_employee_no',
+        'citizenship', 'dual_type', 'dual_country', 'telephone_no', 'mobile_no',
+        'res_house_no', 'res_street', 'res_subdivision', 'res_barangay', 'res_city', 'res_province', 'res_zip_code',
+        'perm_house_no', 'perm_street', 'perm_subdivision', 'perm_barangay', 'perm_city', 'perm_province', 'perm_zip_code',
+    ];
+
     // Page 1: only the required text fields that reject N/A.
     // The other Page 1 rules stay inline in RegistrationController (for now).
     public static function page1(): array
@@ -61,6 +75,53 @@ class PdsRules
             'spouse.middle_name' => ['nullable', 'string', 'max:255', new NotNa],
 
             'children.*.full_name' => ['required_with:children', 'string', 'max:255', new NotNa],
+
+                        'date_of_birth' => ['required', 'date', 'before:today'],
+            'sex_at_birth' => ['required', 'in:Male,Female'],
+            'civil_status' => ['required', 'in:Single,Married,Widowed,Separated,Other'],
+            'height' => ['required', 'numeric', 'min:0'],
+            'weight' => ['required', 'numeric', 'min:0'],
+            'citizenship' => ['required', 'in:Filipino,Dual'],
+            'dual_type' => ['required_if:citizenship,Dual', 'nullable', 'in:by birth,by naturalization'],
+
+            'middle_name' => ['nullable', 'string', 'max:255'],
+            'name_extension' => ['nullable', 'string', 'max:10'],
+            'telephone_no' => ['nullable', 'string', 'max:20'],
+            'umid_no' => ['nullable', 'string', 'max:20'],
+            'pagibig_no' => ['nullable', 'string', 'max:20'],
+            'philhealth_no' => ['nullable', 'string', 'max:20'],
+            'philsys_no' => ['nullable', 'string', 'max:20'],
+            'tin_no' => ['nullable', 'string', 'max:20'],
+            'agency_employee_no' => ['nullable', 'string', 'max:20'],
+
+            'res_house_no' => ['nullable', 'string', 'max:255'],
+            'res_street' => ['nullable', 'string', 'max:255'],
+            'res_subdivision' => ['nullable', 'string', 'max:255'],
+            'perm_house_no' => ['nullable', 'string', 'max:255'],
+            'perm_street' => ['nullable', 'string', 'max:255'],
+            'perm_subdivision' => ['nullable', 'string', 'max:255'],
+
+            'father' => ['required', 'array'],
+            'father.name_extension' => ['nullable', 'string', 'max:10'],
+            'mother' => ['required', 'array'],
+            'spouse' => ['nullable', 'array'],
+            'spouse.name_extension' => ['nullable', 'string', 'max:10'],
+            'spouse.occupation' => ['nullable', 'string', 'max:255'],
+            'spouse.employer_name' => ['nullable', 'string', 'max:255'],
+            'spouse.business_address' => ['nullable', 'string', 'max:255'],
+            'spouse.telephone_no' => ['nullable', 'string', 'max:20'],
+            'children' => ['nullable', 'array'],
+            'children.*.date_of_birth' => ['required_with:children', 'date', 'before:today'],
+
+            'educations' => ['nullable', 'array'],
+            'educations.*.level' => ['nullable', 'in:Elementary,Secondary,Vocational/Trade,College,Graduate Studies'],
+            'educations.*.school_name' => ['nullable', 'string', 'max:255'],
+            'educations.*.year_graduated' => ['nullable', 'integer', 'between:1901,2155'],
+            'educations.*.year_from' => ['nullable', 'integer', 'between:1901,2155'],
+            'educations.*.year_to' => ['nullable', 'integer', 'between:1901,2155'],
+            'educations.*.course' => ['nullable', 'string', 'max:255'],
+            'educations.*.units_earned' => ['nullable', 'string', 'max:255'],
+            'educations.*.honors' => ['nullable', 'string', 'max:255'],
         ];
     }
 

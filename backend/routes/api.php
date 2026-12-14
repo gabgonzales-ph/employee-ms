@@ -11,7 +11,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
 
     Route::get('/pds', [PdsController::class, 'show']);
-    Route::put('/pds/page/{page}', [PdsController::class, 'savePage'])->where('page', '[2-4]'); 
+    Route::put('/pds/page/{page}', [PdsController::class, 'savePage'])->where('page', '[1-4]');
     Route::get('/pds/status', [PdsController::class, 'status']);
 
     Route::post('/logout', [AuthController::class, 'logout']);

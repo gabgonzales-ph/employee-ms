@@ -29,9 +29,35 @@ class PdsCompleteness
             'declaration',
         ]);
 
+                // Concept: Collection methods (Collections > firstWhere, where, values)
+        // Goal: rebuild the request shape from the stored rows
+        // Structure: $collection->firstWhere('key', 'value');
+        // Why: the rules expect father, mother, spouse and children separately
+        $page1 = $pds->attributesToArray();
+        $page1['educations'] = $pds->educations->toArray();
+
+        foreach (['father', 'mother', 'spouse'] as $relation) {
+            $member = $pds->familyMembers->firstWhere('relation', $relation);
+
+            if ($member) {
+                $page1[$relation] = $member->toArray();
+            }
+        }
+
+        $children = $pds->familyMembers->where('relation', 'child')->values();
+
+        if ($children->isNotEmpty()) {
+            $page1['children'] = $children->toArray();
+        }
+
         // The data uses the same keys as the request, so PdsRules::pageN() applies as it is.
         // The declaration is null when Page 4 was never saved, which fails its "required" rule.
         $pages = [
+                        1 => [
+                'rules' => PdsRules::page1(),
+                'data' => $page1,
+            ],
+
             2 => [
                 'rules' => PdsRules::page2(),
                 'data' => [
@@ -63,7 +89,7 @@ class PdsCompleteness
             $keys = Validator::make($check['data'], $check['rules'])->errors()->keys();
 
             // A page that was never saved blocks verification, even when it has no required fields.
-            if ($pds->{"page{$page}_saved_at"} === null) {
+            if ($page !== 1 && $pds->{"page{$page}_saved_at"} === null) {
                 $keys[] = "page{$page}_saved_at";
             }
 
