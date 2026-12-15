@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\DB;
 use App\Support\PdsLog;
 use Illuminate\Support\Arr;
 
+use App\Services\PDS\PdsExportData;
+use App\Services\PDS\PDSFillerService;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
+
 class PdsController extends Controller
 {
     // Structure: public function show(Request $request): JsonResponse
@@ -84,7 +89,7 @@ class PdsController extends Controller
             $pds->educations()->create($education);
         }
     }
-    
+
     public function savePage(Request $request, int $page): JsonResponse
     {
         $pds = $request->user()->pdsRecord;
@@ -202,5 +207,24 @@ class PdsController extends Controller
         }
 
         return response()->json(PdsCompleteness::status($pds));
+    }
+
+    // GET /api/pds/export: the logged-in user's PDS as a PDF, even before verification.
+    public function export(Request $request, PDSFillerService $filler): Response|JsonResponse
+    {
+        $pds = $request->user()->pdsRecord;
+
+        if (! $pds) {
+            return response()->json(['message' => 'No record existing.'], 404);
+        }
+
+        $pdf = $filler->generate(PdsExportData::make($pds));
+        $name = Str::slug($pds->surname ?? '') ?: 'record';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"PDS_{$name}.pdf\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 }

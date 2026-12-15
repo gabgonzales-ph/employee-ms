@@ -205,7 +205,6 @@ class PdsRules
         $rules['declaration.gov_id_type'] = ['required', 'string', 'max:255', new NotNa];
         $rules['declaration.gov_id_no'] = ['required', 'string', 'max:255', new NotNa];
         $rules['declaration.gov_id_issuance'] = ['required', 'string', 'max:255', new NotNa];
-        $rules['declaration.date_accomplished'] = ['required', 'date', 'before_or_equal:today'];
 
         // Character references (item 41): at least one, each complete.
         $rules['character_references'] = ['required', 'array', 'min:1'];
