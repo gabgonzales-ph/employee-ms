@@ -125,6 +125,17 @@ class PdsRules
         ];
     }
 
+    // Registration: the token, the terms, and every Page 1 rule.
+    // Used by self-registration and by the admin's account creation.
+    public static function registration(): array
+    {
+        return [
+            'registration_token' => ['required', 'string'],
+            'terms_accepted' => ['required', 'accepted'],
+            ...self::page1(),
+        ];
+    }
+
     // Page 2: civil service eligibility and work experience.
     // Each list may be empty or missing; an entry that is sent must have its required fields.
     public static function page2(): array

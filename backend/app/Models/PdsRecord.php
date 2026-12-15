@@ -96,4 +96,13 @@ class PdsRecord extends Model
     {
         return $this->hasOne(Declaration::class);
     }
+
+    public function currentAppointment(): HasOne
+    {
+        // Concept: Has One with a constraint (Eloquent: Relationships, "One to One")
+        // Goal: the single appointment that is still active
+        // Structure: $this->hasOne(Model::class)->where('column', value)
+        // Why: appointments keep history, and only the row with is_current = true counts
+        return $this->hasOne(Appointment::class)->where('is_current', true);
+    }
 }

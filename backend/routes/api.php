@@ -8,6 +8,7 @@ use App\Http\Controllers\PdsController;
 use App\Http\Controllers\PositionController;
 use App\Support\PdsCompleteness;
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\EmployeeController;
 
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -31,6 +32,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('positions', PositionController::class)
             ->parameters(['positions' => 'positionItem'])
             ->whereNumber('positionItem');
+
+    // Employees (8a to 8e)
+    Route::get('employees', [EmployeeController::class, 'index']);
+    Route::post('employees', [EmployeeController::class, 'store']);
+    Route::get('employees/{pds}', [EmployeeController::class, 'show'])->whereNumber('pds');
+    Route::patch('employees/{pds}', [EmployeeController::class, 'update'])->whereNumber('pds');
+    Route::delete('employees/{pds}', [EmployeeController::class, 'destroy'])->whereNumber('pds');
+    Route::post('employees/{pds}/restore', [EmployeeController::class, 'restore'])->whereNumber('pds');
+    Route::put('employees/{pds}/page/{page}', [EmployeeController::class, 'savePage'])
+        ->whereNumber('pds')->where('page', '[1-4]');
+    Route::get('archive', [EmployeeController::class, 'archive']);
 
     Route::get('appointments', [AppointmentController::class, 'index']);
     Route::post('appointments', [AppointmentController::class, 'store']);
