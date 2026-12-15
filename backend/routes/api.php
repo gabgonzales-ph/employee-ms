@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\PdsController;
+use App\Http\Controllers\PositionController;
 use App\Support\PdsCompleteness;
 
 
@@ -21,6 +22,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/admin/ping', function () {
         return response()->json(['message' => 'Admin access granted']);
     })->middleware('role:admin,super_admin');
+
+        // Positions: Admin and Super Admin only.
+    Route::middleware('role:admin,super_admin')->prefix('admin')->group(function () {
+        Route::apiResource('positions', PositionController::class)
+            ->parameters(['positions' => 'positionItem'])
+            ->whereNumber('positionItem');
+    });
 });
 
 Route::get('/health', function () {
