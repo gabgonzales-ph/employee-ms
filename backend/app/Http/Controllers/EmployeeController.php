@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\PdsRecord;
+use App\Services\PDS\PdsExportData;
+use App\Services\PDS\PDSFillerService;
 use App\Support\EmployeeArchive;
 use App\Support\PdsCompleteness;
 use App\Support\PdsPageSaver;
@@ -11,7 +13,9 @@ use App\Support\PdsRegistrar;
 use App\Support\PdsRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 // Admin and Super Admin only (see routes/api.php).
@@ -128,6 +132,23 @@ class EmployeeController extends Controller
     public function show(PdsRecord $pds): JsonResponse
     {
         return response()->json($this->detail($pds));
+    }
+
+    // GET /api/admin/employees/{pds}/export: one employee's PDS as a PDF (8f).
+    // Concept: Route model binding (Laravel routing docs); the {pds} id loads the PdsRecord, 404 if unknown.
+    // Goal: same PDF as GET /api/pds/export, for any employee the admin picks. Works on archived
+    //       records too (read only), and on unverified ones; empty fields stay blank.
+    // Why: ems.md does not log PDS views or exports, so nothing is written to activity_logs.
+    public function export(PdsRecord $pds, PDSFillerService $filler): Response
+    {
+        $pdf = $filler->generate(PdsExportData::make($pds));
+        $name = Str::slug($pds->surname ?? '') ?: 'record';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"PDS_{$name}.pdf\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     // POST /api/admin/employees: create an employee's account and PDS Page 1.

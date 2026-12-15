@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('employees/{pds}', [EmployeeController::class, 'update'])->whereNumber('pds');
     Route::delete('employees/{pds}', [EmployeeController::class, 'destroy'])->whereNumber('pds');
     Route::post('employees/{pds}/restore', [EmployeeController::class, 'restore'])->whereNumber('pds');
+    Route::get('employees/{pds}/export', [EmployeeController::class, 'export'])->whereNumber('pds');
     Route::put('employees/{pds}/page/{page}', [EmployeeController::class, 'savePage'])
         ->whereNumber('pds')->where('page', '[1-4]');
     Route::get('archive', [EmployeeController::class, 'archive']);
