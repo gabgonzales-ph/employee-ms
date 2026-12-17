@@ -6,11 +6,15 @@ use App\Models\ActivityLog;
 use App\Models\Appointment;
 use App\Models\PdsRecord;
 use App\Models\PositionItem;
+use App\Services\PositionForm\PositionFormExportData;
+use App\Services\PositionForm\PositionFormFillerService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class AppointmentController extends Controller
 {
@@ -151,6 +155,32 @@ class AppointmentController extends Controller
             ->first();
 
         return response()->json(['appointment' => $appointment]);   // null when no position
+    }
+
+    // GET /api/appointment/export: the Position Description Form of the logged-in employee's
+    // current position, as a PDF. Only the employee's own form; 404 when there is no position.
+    public function exportMine(Request $request, PositionFormFillerService $filler): Response|JsonResponse
+    {
+        $pds = $request->user()->pdsRecord;
+
+        if (! $pds) {
+            return response()->json(['message' => 'No record existing.'], 404);
+        }
+
+        $appointment = Appointment::where('pds_record_id', $pds->id)->where('is_current', true)->with('item')->first();
+
+        if (! $appointment || ! $appointment->item->form()->exists()) {
+            return response()->json(['message' => 'No appointed position.'], 404);
+        }
+
+        $pdf = $filler->generate(PositionFormExportData::make($appointment->item));
+        $name = Str::slug($appointment->item->item_number) ?: 'position';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"PDF_{$name}.pdf\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     private function describe(PositionItem $item): array

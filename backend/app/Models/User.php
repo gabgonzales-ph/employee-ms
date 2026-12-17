@@ -36,4 +36,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(PdsRecord::class);
     }
+
+    // The Super Admin who created this account (users.created_by), if any.
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }

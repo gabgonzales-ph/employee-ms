@@ -6,11 +6,15 @@ use App\Models\ActivityLog;
 use App\Models\Position;
 use App\Models\PositionItem;
 use App\Models\SupervisedPosition;
+use App\Services\PositionForm\PositionFormExportData;
+use App\Services\PositionForm\PositionFormFillerService;
 use App\Support\PositionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 // Admin and Super Admin only (see routes/api.php).
 class PositionController extends Controller
@@ -53,6 +57,24 @@ class PositionController extends Controller
     public function show(PositionItem $positionItem): JsonResponse
     {
         return response()->json($this->detail($positionItem));
+    }
+
+    // GET /api/admin/positions/{positionItem}/export: the item's Position Description Form as a PDF.
+    // Works for vacant and filled items. Exports are not logged.
+    public function export(PositionItem $positionItem, PositionFormFillerService $filler): Response|JsonResponse
+    {
+        if (! $positionItem->form()->exists()) {
+            return response()->json(['message' => 'This position item has no Position Description Form.'], 404);
+        }
+
+        $pdf = $filler->generate(PositionFormExportData::make($positionItem));
+        $name = Str::slug($positionItem->item_number) ?: 'position';
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"PDF_{$name}.pdf\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     // POST /api/admin/positions

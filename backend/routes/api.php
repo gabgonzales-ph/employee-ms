@@ -9,6 +9,7 @@ use App\Http\Controllers\PositionController;
 use App\Support\PdsCompleteness;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\UserManagementController;
 
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -22,6 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pds/export', [PdsController::class, 'export']);
 
     Route::get('/appointment', [AppointmentController::class, 'mine']);
+    Route::get('/appointment/export', [AppointmentController::class, 'exportMine']);
 
 
     //Admin and Super Admin only.
@@ -29,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
         return response()->json(['message' => 'Admin access granted']);
     })->middleware('role:admin,super_admin');
     Route::middleware('role:admin,super_admin')->prefix('admin')->group(function () {
+        Route::get('positions/{positionItem}/export', [PositionController::class, 'export'])->whereNumber('positionItem');
         Route::apiResource('positions', PositionController::class)
             ->parameters(['positions' => 'positionItem'])
             ->whereNumber('positionItem');
@@ -48,6 +51,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('appointments', [AppointmentController::class, 'index']);
     Route::post('appointments', [AppointmentController::class, 'store']);
     Route::delete('appointments/{appointment}', [AppointmentController::class, 'destroy'])->whereNumber('appointment');
+    });
+
+    // Super Admin only: account management (Admin and Super Admin accounts; lists every account).
+    Route::middleware('role:super_admin')->prefix('super-admin')->group(function () {
+        Route::get('users', [UserManagementController::class, 'index']);
+        Route::post('users', [UserManagementController::class, 'store']);
+        Route::get('users/{user}', [UserManagementController::class, 'show'])->whereNumber('user');
+        Route::patch('users/{user}', [UserManagementController::class, 'update'])->whereNumber('user');
+        Route::post('users/{user}/deactivate', [UserManagementController::class, 'deactivate'])->whereNumber('user');
+        Route::post('users/{user}/reactivate', [UserManagementController::class, 'reactivate'])->whereNumber('user');
     });
 });
 
