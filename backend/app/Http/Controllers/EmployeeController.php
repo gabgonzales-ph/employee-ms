@@ -180,31 +180,49 @@ class EmployeeController extends Controller
         return response()->json(['message' => "Page {$page} saved."] + $status);
     }
 
-    // PATCH /api/admin/employees/{pds}: edit the account email, or set the status to retired or resigned.
-    // Retired and Resigned archive the record (see EmployeeArchive). Both fields are optional.
+    // PATCH /api/admin/employees/{pds}: change the account email, or set the status to retired or resigned.
+    //   email_registration_token: a verified sign-up for the NEW email, made with the public
+    //   POST /api/signup and POST /api/verify-email (the 6-digit code goes to the new address;
+    //   its password is discarded, only the verified email is used). A plain "email" field is refused.
+    //   status: retired or resigned. Both archive the record (see EmployeeArchive).
+    // Both fields are optional, but at least one is needed.
     public function update(Request $request, PdsRecord $pds): JsonResponse
     {
         $this->ensureNotArchived($pds);
 
+        // Concept: Validation, "prohibited" rule (Validation, Available Validation Rules)
+        // Goal: refuse a raw email, so an address can never be changed without the 6-digit code
+        // Structure: 'field' => ['prohibited']
+        // Why: the old version accepted any email; the rules say every email must be verified
         $data = $request->validate([
-            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($pds->user_id)],
+            'email' => ['prohibited'],
+            'email_registration_token' => ['sometimes', 'required', 'string'],
             'status' => ['sometimes', 'required', 'in:retired,resigned'],
+        ], [
+            'email.prohibited' => 'Verify the new email first, then send its email_registration_token.',
         ]);
 
         if ($data === []) {
-            return response()->json(['message' => 'Send an email or a status to update.'], 422);
+            return response()->json(['message' => 'Send an email_registration_token or a status to update.'], 422);
         }
 
-        DB::transaction(function () use ($request, $pds, $data) {
+        // Claim the verified sign-up before the transaction: a bad token stops with a 422 and nothing changes.
+        // claim() also refuses an address that another account already uses.
+        $pending = isset($data['email_registration_token'])
+            ? PdsRegistrar::claim($data['email_registration_token'])
+            : null;
+
+        DB::transaction(function () use ($request, $pds, $data, $pending) {
             $actorId = $request->user()->id;
 
-            if (isset($data['email']) && $data['email'] !== $pds->user->email) {
+            if ($pending) {
                 $old = $pds->user->email;
-                $pds->user->forceFill(['email' => $data['email']])->save();
+                $pds->user->forceFill(['email' => $pending->email, 'email_verified_at' => now()])->save();
+                $pending->delete();     // the token cannot be reused
 
                 ActivityLog::record(
                     $actorId, 'employee.email_changed', 'pds_record', $pds->id, $pds->user_id,
-                    ['email' => $old], ['email' => $data['email']],
+                    ['email' => $old], ['email' => $pending->email],
                 );
             }
 
